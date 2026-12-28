@@ -61,9 +61,9 @@ const translations: Record<Locale, Record<string, string>> = {
     'nav.cta': 'Mám zájem',
 
     // Hero
-    'hero.title.line1': 'Řemeslo',
-    'hero.title.line2': 'v\u00A0každé fotografii',
-    'hero.description': 'Focení, vyvolávání, skenování, tisknutí a mnohem více dělám s pečlivostí a zájmem.',
+    'hero.title.line1': 'Focení',
+    'hero.title.line2': 's\u00A0láskou',
+    'hero.description': 'Fotím akce, vyvolávám a věnuji se všemu spojenému s fotografií.',
     'hero.cta.services': 'Prohlédnout fotky',
     'hero.cta.contact': 'Kontaktujte mě',
     'hero.scroll': 'Scroll',

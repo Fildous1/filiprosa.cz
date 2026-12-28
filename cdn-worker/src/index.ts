@@ -166,7 +166,11 @@ function cacheControlFor(key: string): string {
   // Manifesty se mění při každé editaci v adpanu — nesmí se cachovat
   if (ext === 'json') return 'no-cache, no-store, must-revalidate'
   if (ext === 'html') return 'no-cache'
-  // Obrázky mají stabilní jména; adpan navíc přidává ?v=<timestamp>
+  // Fotky hero a „o mně" se přepisují pod stejným názvem (site/hero-640.webp…).
+  // Prohlížeč je smí držet, ale musí se před použitím zeptat přes ETag, jestli
+  // se nezměnily — jinak by nová fotka z adpanu byla vidět až za rok.
+  if (key.startsWith('site/')) return 'no-cache'
+  // Ostatní obrázky mají stabilní jména; adpan navíc přidává ?v=<timestamp>
   return 'public, max-age=31536000'
 }
 

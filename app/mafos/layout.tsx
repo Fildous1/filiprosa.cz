@@ -1,21 +1,13 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: 'Mafoš — DIY Film Scanner',
   description: '3D tisknutý filmový skener pro 35mm a svitkové filmy. Od prvního kartonového prototypu po finální verzi.',
-  openGraph: {
-    title: 'Mafoš — DIY Film Scanner | Filip Rosa',
-    description: '3D tisknutý filmový skener pro skenování 35mm a svitkových filmů.',
-    url: '/mafos',
-    images: [{ url: '/images/mafos/product/front-up.png', width: 1200, height: 630, alt: 'Mafoš — DIY Film Scanner' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Mafoš — DIY Film Scanner | Filip Rosa',
-    description: '3D tisknutý filmový skener pro skenování 35mm a svitkových filmů.',
-  },
-  alternates: { canonical: '/mafos' },
-}
+  shareDescription: '3D tisknutý filmový skener pro skenování 35mm a svitkových filmů.',
+  path: '/mafos',
+  image: '/images/og-mafos.jpg',
+  imageAlt: 'Mafoš — DIY Film Scanner',
+})
 
 export default function MafosLayout({ children }: { children: React.ReactNode }) {
   return children

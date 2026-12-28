@@ -11,6 +11,7 @@
 
 import { CDN_URL } from './cdn'
 import { extractExifSegment, injectExifSegment, getCaptureYear } from './exif'
+import { SITE_IMAGES, siteImageFile, type SiteImageKey } from './site-images'
 
 const API_BASE = `${CDN_URL}api`
 
@@ -98,8 +99,6 @@ export interface ContactNotice {
 
 /** Fetch a manifest JSON from the CDN. */
 export interface SiteManifest {
-  profileImage?: string
-  landingImage?: string
   aboutP1Cs?: string
   aboutP1En?: string
   aboutP2Cs?: string
@@ -251,10 +250,6 @@ export async function fetchSite(): Promise<SiteManifest> {
   } catch {
     return {}
   }
-}
-
-export function siteImageUrl(filename: string): string {
-  return `${CDN_URL}site/${filename}`
 }
 
 /* ------------------------------------------------------------------ */
@@ -558,6 +553,68 @@ export async function uploadGalleryImagesWithResize(
   }
 
   return { filenames, years }
+}
+
+/** Zmenší obrázek na `width` px (nikdy nezvětšuje) a zakóduje ho do WebP. */
+async function renderWebp(img: HTMLImageElement, width: number, quality: number): Promise<Blob> {
+  const w = Math.min(width, img.naturalWidth)
+  const h = Math.round(img.naturalHeight * (w / img.naturalWidth))
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, w, h)
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality))
+  // Prohlížeč bez WebP enkodéru (starší Safari) tiše vrátí PNG — to by přepsalo
+  // .webp soubor obsahem v jiném formátu, radši skončit chybou.
+  if (!blob || blob.type !== 'image/webp') {
+    throw new Error('This browser cannot encode WebP — use Chrome, Edge or Firefox for image uploads')
+  }
+  return blob
+}
+
+/**
+ * Nahraje fotku hero / „o mně" sekce. Z jednoho originálu vyrobí v prohlížeči
+ * všechny šířky z SITE_IMAGES (WebP) a každou uloží pod pevným názvem do site/,
+ * čímž přepíše předchozí fotku. Web žádný manifest nepotřebuje.
+ *
+ * Když je originál užší než některá varianta, soubor se zapíše stejně (v
+ * původním rozlišení) — jinak by po výměně zůstala na CDN stará fotka.
+ */
+export async function uploadSiteImage(
+  file: File,
+  key: SiteImageKey,
+  onProgress?: (done: number, total: number) => void,
+): Promise<void> {
+  const url = URL.createObjectURL(file)
+  let img: HTMLImageElement
+  try {
+    img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error('Could not read this image'))
+      el.src = url
+    })
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+
+  const { widths, quality } = SITE_IMAGES[key]
+  // Nejdřív vyrobit všechny varianty — když kódování selže, na CDN se nezmění nic
+  const variants: File[] = []
+  for (const w of widths) {
+    const blob = await renderWebp(img, w, quality)
+    variants.push(new File([blob], siteImageFile(key, w), { type: 'image/webp' }))
+  }
+
+  for (let i = 0; i < variants.length; i++) {
+    onProgress?.(i, variants.length)
+    await uploadBatchWithProgress([variants[i]], 'site', () => {})
+  }
+  onProgress?.(variants.length, variants.length)
 }
 
 /** Exported version of batch upload for use by resize function. */

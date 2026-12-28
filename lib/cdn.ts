@@ -23,7 +23,7 @@
  * Upload the contents of /public/cdn-upload/ to the CDN root.
  */
 
-const DEFAULT_CDN_URL = 'https://cdn.filiprosa.cz/'
+export const DEFAULT_CDN_URL = 'https://cdn.filiprosa.cz/'
 
 function getCdnUrl(): string {
   if (typeof window !== 'undefined') {

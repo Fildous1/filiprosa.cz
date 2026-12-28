@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useI18n } from '@/lib/i18n'
-import { fetchSite, siteImageUrl, type SiteManifest } from '@/lib/cdn-api'
-import ResponsiveImage from '@/components/ResponsiveImage'
+import { fetchSite, type SiteManifest } from '@/lib/cdn-api'
+import { siteImageSrc, siteImageSrcSet } from '@/lib/site-images'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
@@ -27,36 +27,25 @@ export default function Hero() {
     fetchSite().then(setSite).catch(() => {})
   }, [])
 
-  // Custom landing image (set in admin) overrides the optimized default below.
-  const customBg = site?.landingImage ? siteImageUrl(site.landingImage) : null
   const titleLine1 = (locale === 'cs' ? site?.heroLine1Cs : site?.heroLine1En) || t('hero.title.line1')
   const titleLine2 = (locale === 'cs' ? site?.heroLine2Cs : site?.heroLine2En) || t('hero.title.line2')
   const heroDesc = (locale === 'cs' ? site?.heroDescCs : site?.heroDescEn) || t('hero.description')
 
   return (
     <header className="relative min-h-dvh flex flex-col overflow-hidden pt-16">
-      {/* Background Image — fills entire hero, no filters. This is the LCP
-          element, so the default ships as a preloaded, responsive AVIF/WebP. */}
-      {customBg ? (
-        <img
-          src={customBg}
-          alt=""
-          fetchPriority="high"
-          className="absolute inset-0 w-full h-full object-cover z-0"
-        />
-      ) : (
-        <ResponsiveImage
-          name="hero"
-          widths={[640, 960, 1280, 1920, 2560]}
-          fallbackWidth={1920}
-          alt=""
-          sizes="100vw"
-          width={1600}
-          height={900}
-          priority
-          className="absolute inset-0 w-full h-full object-cover z-0"
-        />
-      )}
+      {/* Background image — always the same CDN files (site/hero-*.webp); the
+          admin panel overwrites them in place, so there is no default to swap
+          out after load. This is the LCP element: the same srcset is preloaded
+          from app/page.tsx. */}
+      <img
+        src={siteImageSrc('hero')}
+        srcSet={siteImageSrcSet('hero')}
+        sizes="100vw"
+        alt=""
+        decoding="async"
+        fetchPriority="high"
+        className="absolute inset-0 w-full h-full object-cover z-0"
+      />
 
       {/* Horizontal gradient only — fades from dark (behind the text) to
           transparent toward the right, keeping the text readable. */}
@@ -77,7 +66,7 @@ export default function Hero() {
         <div className="w-full px-6 md:px-[10%]">
           <div className="max-w-[36rem]">
 
-            {/* ── SVG filter: fractal-noise displacement (rustic texture) + lime glow ── */}
+            {/* ── SVG filter: lime glow behind the heading ── */}
             <svg aria-hidden="true" style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>
               <defs>
                 <filter id="hero-text-fx" x="-8%" y="-25%" width="116%" height="150%">
@@ -94,37 +83,26 @@ export default function Hero() {
               </defs>
             </svg>
 
+            {/* Both lines share one font (DM Sans semibold) and one colour: the
+                gradient + glow below are applied to the whole heading. */}
             <motion.h1
               custom={0}
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              className="leading-[1.08] tracking-[-0.03em] mb-6"
-              style={{ fontSize: 'clamp(2.4rem, 5.5vw, 4.5rem)' }}
+              className="font-body font-semibold leading-[1.08] mb-6"
+              style={{
+                fontSize: 'clamp(2.4rem, 5.5vw, 4.5rem)',
+                letterSpacing: '-0.025em',
+                background: 'linear-gradient(150deg, #f5f0e8 5%, #c8a060 52%, #3bc442 95%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+                filter: 'url(#hero-text-fx)',
+              }}
             >
-              {/* Serif italic line — gradient fill + rustic texture + glow */}
-              <em
-                className="font-display block"
-                style={{
-                  fontStyle: 'italic',
-                  fontWeight: 400,
-                  background: 'linear-gradient(150deg, #f5f0e8 5%, #c8a060 52%, #3bc442 95%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  filter: 'url(#hero-text-fx)',
-                }}
-              >
-                {titleLine1}
-              </em>
-
-              {/* Sans-serif line */}
-              <span
-                className="font-body font-semibold block text-offwhite/80 mt-1"
-                style={{ letterSpacing: '-0.025em' }}
-              >
-                {titleLine2}<span style={{ color: '#e0b05e' }}>.</span>
-              </span>
+              <span className="block">{titleLine1}</span>
+              <span className="block mt-1">{titleLine2}.</span>
             </motion.h1>
 
             <motion.p

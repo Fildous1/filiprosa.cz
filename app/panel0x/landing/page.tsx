@@ -5,11 +5,10 @@ import { useState, useEffect, useRef } from 'react'
 import {
   fetchSite,
   saveManifest,
-  uploadFilesWithProgress,
-  deleteFile,
-  siteImageUrl,
+  uploadSiteImage,
   type SiteManifest,
 } from '@/lib/cdn-api'
+import { siteImageSrc } from '@/lib/site-images'
 import { useToast } from '@/components/admin/Toast'
 import { hasPermission } from '@/lib/auth'
 
@@ -22,7 +21,8 @@ export default function LandingAdmin() {
   const { toast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const canUpload = hasPermission('gallery', 'upload')
-  const canDelete = hasPermission('gallery', 'delete')
+  // Bumped after each upload so the preview bypasses the browser cache
+  const [imageVersion, setImageVersion] = useState(() => Date.now())
 
   const [heroLine1Cs, setHeroLine1Cs] = useState('')
   const [heroLine1En, setHeroLine1En] = useState('')
@@ -50,34 +50,16 @@ export default function LandingAdmin() {
     setUploading(true)
 
     try {
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
-      const renamedFile = new File([file], `landing.${ext}`, { type: file.type })
-      await uploadFilesWithProgress([renamedFile], 'site', () => {})
-      const updated: SiteManifest = { ...manifest, landingImage: renamedFile.name }
-      await saveManifest('site', updated)
-      setManifest(updated)
-      toast('Landing image uploaded')
+      // Overwrites site/hero-*.webp on the CDN — the public site reads these
+      // exact files, so there is no manifest entry to update.
+      await uploadSiteImage(file, 'hero')
+      setImageVersion(Date.now())
+      toast('Hero image replaced')
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Upload failed', 'error')
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
-    }
-  }
-
-  async function handleRemoveImage() {
-    if (!manifest.landingImage) return
-    setUploading(true)
-    try {
-      await deleteFile(`site/${manifest.landingImage}`)
-      const { landingImage: _, ...rest } = manifest
-      await saveManifest('site', rest)
-      setManifest(rest)
-      toast('Landing image removed')
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Remove failed', 'error')
-    } finally {
-      setUploading(false)
     }
   }
 
@@ -132,18 +114,17 @@ export default function LandingAdmin() {
         {/* Landing image */}
         <p className="text-[0.65rem] tracking-[0.14em] uppercase text-muted/50 mb-3">Background Image</p>
         <div className="bg-charcoal border border-white/[0.05] rounded-[3px] flex items-center gap-4 px-4 py-3 mb-8">
-          {manifest.landingImage ? (
-            <img
-              src={siteImageUrl(manifest.landingImage)}
-              alt="Landing"
-              className="w-24 h-14 object-cover rounded-[2px] flex-shrink-0"
-            />
-          ) : (
-            <div className="w-24 h-14 bg-warmblack rounded-[2px] flex items-center justify-center flex-shrink-0">
-              <span className="text-[0.6rem] text-muted/30">---</span>
-            </div>
-          )}
-          <p className="text-[0.82rem] text-offwhite font-medium flex-1">landing.jpg</p>
+          <img
+            src={siteImageSrc('hero', 640, imageVersion)}
+            alt="Hero background"
+            className="w-24 h-14 object-cover rounded-[2px] flex-shrink-0 bg-warmblack"
+          />
+          <p className="text-[0.82rem] text-offwhite font-medium flex-1">
+            Current photo
+            <span className="block text-[0.68rem] text-muted/50 font-normal mt-0.5">
+              A new upload replaces it everywhere on the site.
+            </span>
+          </p>
           <div className="flex gap-2 flex-shrink-0">
             {canUpload && (
               <button
@@ -151,16 +132,7 @@ export default function LandingAdmin() {
                 disabled={uploading}
                 className="px-3 py-1 text-[0.72rem] font-medium text-lime border border-lime/20 rounded-[2px] hover:bg-lime/10 disabled:opacity-40 transition-colors duration-200"
               >
-                {uploading ? '...' : manifest.landingImage ? 'Replace' : 'Upload'}
-              </button>
-            )}
-            {canDelete && manifest.landingImage && (
-              <button
-                onClick={handleRemoveImage}
-                disabled={uploading}
-                className="px-3 py-1 text-[0.72rem] font-medium text-red-400/60 border border-red-500/20 rounded-[2px] hover:bg-red-500/10 disabled:opacity-40 transition-colors duration-200"
-              >
-                Remove
+                {uploading ? 'Uploading...' : 'Replace'}
               </button>
             )}
           </div>
@@ -245,7 +217,7 @@ export default function LandingAdmin() {
         </div>
 
         <p className="text-[0.68rem] text-muted/40 leading-relaxed">
-          Leave fields empty to use the default built-in text. Images are stored at <span className="font-mono text-lime/40">cdn/site/</span>.
+          Leave fields empty to use the default built-in text. Photos are stored at <span className="font-mono text-lime/40">cdn/site/hero-*.webp</span> (several sizes are generated automatically).
         </p>
       </div>
     </div>

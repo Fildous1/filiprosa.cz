@@ -3,8 +3,7 @@ import Script from 'next/script'
 import { Playfair_Display, DM_Sans } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/components/Providers'
-
-const SITE_URL = 'https://filiprosa.cz'
+import { SITE_URL, DEFAULT_OG_IMAGE } from '@/lib/seo'
 
 // Self-hosted via next/font: removes the render-blocking request to
 // fonts.googleapis.com and applies font-display: swap automatically.
@@ -25,6 +24,8 @@ const dmSans = DM_Sans({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // Barva adresního řádku v mobilních prohlížečích = pozadí webu
+  themeColor: '#131010',
   // No maximum-scale / user-scalable=no — pinch-zoom must stay available (a11y).
 }
 
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
       'Portrétní focení, produktová fotografie, vyvolávání filmů a darkroom tisky. Fotograf z Vyškova pro celou jižní Moravu.',
     images: [
       {
-        url: `${SITE_URL}/images/profile.jpg`,
+        url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
         alt: 'Filip Rosa – fotograf, Vyškov',
@@ -74,18 +75,16 @@ export const metadata: Metadata = {
     title: 'Filip Rosa',
     description:
       'Portrétní focení, vyvolávání filmů a darkroom tisky. Fotograf z Vyškova pro celou jižní Moravu.',
-    images: [`${SITE_URL}/images/profile.jpg`],
+    images: [{ url: DEFAULT_OG_IMAGE, alt: 'Filip Rosa – fotograf, Vyškov' }],
   },
   robots: {
     index: true,
     follow: true,
   },
+  // Bez hreflang: web nemá samostatné jazykové URL (jazyk se přepíná na klientu),
+  // takže adresa `?lang=en` by hledači ukazovala stejnou českou stránku.
   alternates: {
-    canonical: SITE_URL,
-    languages: {
-      'cs-CZ': SITE_URL,
-      'en-US': `${SITE_URL}?lang=en`,
-    },
+    canonical: `${SITE_URL}/`,
   },
 }
 
@@ -100,19 +99,6 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`scroll-pt-24 ${playfairDisplay.variable} ${dmSans.variable}`}
     >
-      <head>
-        {/* Preload the LCP hero image so the browser fetches it immediately,
-            matching the <picture> AVIF source in components/Hero.tsx. */}
-        <link
-          rel="preload"
-          as="image"
-          type="image/avif"
-          href="/images/opt/hero-1280.avif"
-          imageSrcSet="/images/opt/hero-640.avif 640w, /images/opt/hero-960.avif 960w, /images/opt/hero-1280.avif 1280w, /images/opt/hero-1920.avif 1920w, /images/opt/hero-2560.avif 2560w"
-          imageSizes="100vw"
-          fetchPriority="high"
-        />
-      </head>
       <body>
         <script
           type="application/ld+json"
@@ -122,7 +108,7 @@ export default function RootLayout({
               '@type': 'Person',
               name: 'Filip Rosa',
               url: SITE_URL,
-              image: `${SITE_URL}/images/profile.jpg`,
+              image: `${SITE_URL}${DEFAULT_OG_IMAGE}`,
               jobTitle: 'Fotograf',
               description:
                 'Mladý fotograf z Vyškova specializující se na analogovou fotografii – portréty, produkty, vyvolávání filmů a darkroom tisky pro celou jižní Moravu.',

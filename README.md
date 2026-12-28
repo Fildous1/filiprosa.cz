@@ -257,7 +257,7 @@ Typy jsou definované v [lib/cdn-api.ts](lib/cdn-api.ts#L28-L103):
 - `MuseumManifest` → `{ cameras: Camera[], cameraTypes: string[] }`
 - `RosnikManifest` → `{ issues: MagazineIssue[] }`
 - `GearManifest` / `ServicesManifest` → `{ images: Record<sectionKey, filename> }`
-- `SiteManifest` → hero a about texty + jména profilovky a landing bg
+- `SiteManifest` → hero a about texty, contact notice (fotky hero a „o mně" v manifestu nejsou, viz níže)
 - `PricelistManifest` → `{ photography: PricelistPhotoItem[], technical: PricelistSection, extras: PricelistSection, travel: {cs,en} }`
 - `GraphicsManifest` → `{ items: GraphicsItem[] }` (každá položka: id, title{cs,en}, format, description{cs,en}, file?, image?)
 - `FaqManifest` → `{ items: FaqItem[] }` (každá položka: id, question{cs,en}, answer{cs,en})
@@ -277,10 +277,31 @@ museumImageUrl(cameraId, filename)
 rosnikAssetUrl(path)
 gearImageUrl(filename)
 servicesImageUrl(filename)
-siteImageUrl(filename)
+siteImageSrc(key, width?, version?)                   // lib/site-images.ts — fotky hero / „o mně"
 pricelistImageUrl(filename)
 graphicsAssetUrl(filename)                            // obrázek i downloadable soubor
 ```
+
+### Fotky hero a „o mně"
+
+Žádný statický default ani fallback. Fotky leží na CDN pod pevnými názvy
+`site/hero-{640,960,1280,1920}.webp` a `site/profile-{480,720,960,1280}.webp`
+(config v [lib/site-images.ts](lib/site-images.ts)). Adpan z nahrané fotky v
+prohlížeči vyrobí všechny šířky a **přepíše** tyhle soubory
+(`uploadSiteImage()` v [lib/cdn-api.ts](lib/cdn-api.ts)); web je čte přímo,
+takže se po načtení nic nepřepíná. Worker pro `site/*` posílá
+`Cache-Control: no-cache` (prohlížeč se přes ETag ptá, jestli se soubor
+nezměnil), jinak by nová fotka nebyla hned vidět.
+
+Počáteční sadu souborů vyrobí `node scripts/seed-site-images.mjs` (výstup do
+`cdn-upload/site/`, příkazy pro nahrání do R2 vypíše na konci).
+
+### Náhledy pro sociální sítě
+
+Metadata podstránek se skládají přes `pageMetadata()` v [lib/seo.ts](lib/seo.ts)
+(Next `openGraph`/`twitter` z layoutu neslučuje s rodičem, ale celé nahrazuje).
+Obrázky 1200×630 jsou v `public/images/` (`og.jpg`, `og-mafos.jpg`,
+`og-rosnik.jpg`; poslední dva generuje `scripts/make-og-images.mjs`).
 
 ### Lokální přepínač CDN
 
